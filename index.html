@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Расписание детей</title>
+    <style>
+        :root {
+            --svyatoslav-color: #ef4444;
+            --svyatoslav-bg: #fef2f2;
+            --yaroslav-color: #8b5cf6;
+            --yaroslav-bg: #f5f3ff;
+            --bg-color: #f3f4f6;
+            --text-color: #1f2937;
+            --conflict-color: #dc2626;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .controls {
+            background: white;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 15px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 1200px;
+            box-sizing: border-box;
+        }
+
+        .controls label {
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 5px 10px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            user-select: none;
+        }
+
+        .controls input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            margin: 0;
+        }
+
+        .week-nav {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
+        }
+
+        .week-nav button {
+            background: #e5e7eb;
+            border: none;
+            padding: 10px 15px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.2rem;
+            transition: 0.2s;
+        }
+
+        .calendar-container {
+            width: 100%;
+            max-width: 1200px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .week-header {
+            text-align: center;
+            padding: 15px;
+            background: #1e293b;
+            color: white;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .day-col {
+            border-right: 1px solid #e5e7eb;
+            min-height: 400px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .day-col:last-child { border-right: none; }
+
+        .day-header {
+            text-align: center;
+            font-weight: bold;
+            padding-bottom: 10px;
+            border-bottom: 1px solid #e5e7eb;
+            margin-bottom: 10px;
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+
+        .day-header .date {
+            display: block;
+            font-size: 0.8rem;
+            color: #94a3b8;
+            font-weight: normal;
+        }
+
+        .event {
+            padding: 10px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            border-left: 4px solid;
+            position: relative;
+            word-wrap: break-word;
+        }
+
+        .event.svyatoslav {
+            background-color: var(--svyatoslav-bg);
+            border-left-color: var(--svyatoslav-color);
+            color: #7f1d1d;
+        }
+
+        .event.yaroslav {
+            background-color: var(--yaroslav-bg);
+            border-left-color: var(--yaroslav-color);
+            color: #4c1d95;
+        }
+
+        .event.is-school {
+            border: 1px dashed #94a3b8;
+            border-left: 4px solid #94a3b8;
+            box-shadow: inset 0 0 0 1000px rgba(241, 245, 249, 0.5);
+        }
+        .event.is-school::after {
+            content: "🏫";
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            font-size: 0.8rem;
+            opacity: 0.7;
+        }
+        .event.svyatoslav.is-school { border-left-color: var(--svyatoslav-color); }
+        .event.yaroslav.is-school { border-left-color: var(--yaroslav-color); }
+
+        .event.has-conflict {
+            border: 2px solid var(--conflict-color);
+            background-color: #fee2e2;
+            color: #7f1d1d;
+        }
+        .event.has-conflict::before {
+            content: "⚠️";
+            position: absolute;
+            top: 5px;
+            right: 25px;
+            font-size: 1rem;
+        }
+
+        .event-time { font-weight: bold; margin-bottom: 4px; display: block; }
+        .event-title { font-weight: 500; line-height: 1.2; margin-bottom: 2px; padding-right: 20px; }
+        .event-details { font-size: 0.75rem; opacity: 0.8; }
+
+        @media (max-width: 768px) {
+            .grid { grid-template-columns: 1fr; }
+            .day-col { min-height: auto; border-right: none; border-bottom: 2px solid #e5e7eb; padding: 15px; }
+            .day-col:last-child { border-bottom: none; }
+            .controls { flex-direction: column; align-items: stretch; padding: 10px; }
+            .week-nav { margin-left: 0; justify-content: space-between; width: 100%; margin-top: 10px; border-top: 1px solid #e5e7eb; padding-top: 10px; }
+            .week-nav button { padding: 12px 20px; }
+            .controls label { padding: 10px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <label style="color: var(--svyatoslav-color);">
+            <input type="checkbox" id="filter-svyatoslav" checked> Святослав
+        </label>
+        <label style="color: var(--yaroslav-color);">
+            <input type="checkbox" id="filter-yaroslav" checked> Ярослав
+        </label>
+        <label style="border-top: 1px solid #e2e8f0; justify-content: center; width: 100%;">
+            <input type="checkbox" id="filter-only-school"> Только школа 🏫
+        </label>
+        <div class="week-nav">
+            <button id="prev-week">&larr;</button>
+            <span id="week-display" style="font-weight: bold; min-width: 120px; text-align: center;"></span>
+            <button id="next-week">&rarr;</button>
+        </div>
+    </div>
+
+    <div class="calendar-container">
+        <div class="week-header" id="month-year-display">Загрузка...</div>
+        <div class="grid" id="calendar-grid"></div>
+    </div>
+
+    <script>
+        const scheduleData = {
+            svyatoslav: {
+                0: [{start: "14:00", end: "14:45", title: "Англ. яз.", isSchool: false}, {start: "16:50", end: "19:00", title: "Бассейн", isSchool: false}],
+                1: [{start: "13:50", end: "15:20", title: "Робототехника", isSchool: true}, {start: "15:50", end: "18:15", title: "Бассейн", isSchool: false}],
+                2: [{start: "13:50", end: "15:20", title: "Робототехника", isSchool: true}, {start: "15:30", end: "16:30", title: "Англ. яз.", isSchool: false}, {start: "16:50", end: "19:00", title: "Бассейн", isSchool: false}],
+                3: [{start: "14:00", end: "15:30", title: "КидсАдмин", isSchool: true}, {start: "16:50", end: "19:00", title: "Бассейн", isSchool: false}],
+                4: [{start: "15:50", end: "18:15", title: "Бассейн", isSchool: false}],
+                5: [{start: "15:00", end: "17:00", title: "Бассейн", isSchool: false}],
+                6: []
+            },
+            yaroslav: {
+                0: [{start: "17:20", end: "19:00", title: "Рус. яз. (ИТМО)", isSchool: false}],
+                1: [{start: "14:40", end: "15:20", title: "Информатика (207)", isSchool: true}, {start: "16:00", end: "17:00", title: "Бассейн", isSchool: true}, {start: "19:00", end: "20:30", title: "Физика (онлайн)", isSchool: false}],
+                2: [{start: "15:30", end: "16:10", title: "Рус. яз. (320)", isSchool: true}, {start: "17:30", end: "18:30", title: "Англ. яз.", isSchool: false}, {start: "19:00", end: "20:30", title: "Математика (онлайн)", isSchool: false}],
+                3: [{start: "14:40", end: "16:20", title: "Лаборатория управления", isSchool: true}],
+                4: [{start: "14:40", end: "15:20", title: "Математика (222)", isSchool: true}, {start: "15:30", end: "16:10", title: "Физика (201)", isSchool: true}, {start: "18:00", end: "19:00", title: "Англ. яз.", isSchool: false}, {start: "19:00", end: "20:30", title: "Информатика (онлайн)", isSchool: false}],
+                5: [{start: "17:00", end: "18:30", title: "Математика (онлайн)", isSchool: false}],
+                6: [{start: "10:00", end: "11:30", title: "Математика (репетитор)", isSchool: false}, {start: "13:00", end: "14:00", title: "Информатика (Тетрика)", isSchool: false}, {start: "15:00", end: "16:00", title: "Физика (Тетрика)", isSchool: false}, {start: "17:00", end: "18:00", title: "Рус. яз. (Тетрика)", isSchool: false}]
+            }
+        };
+
+        const daysOfWeek = ["Понедельник", "Вторник", "Среда", "Четверг", "Пятница", "Суббота", "Воскресенье"];
+        const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+
+        let currentDate = new Date(); 
+        let currentMonday = new Date(currentDate);
+        const day = currentMonday.getDay() || 7; 
+        if(day !== 1) currentMonday.setHours(-24 * (day - 1));
+        currentMonday.setHours(0,0,0,0);
+
+        function timeToMins(timeStr) {
+            const [h, m] = timeStr.split(':').map(Number);
+            return h * 60 + m;
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendar-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+
+            const showSvyat = document.getElementById('filter-svyatoslav').checked;
+            const showYar = document.getElementById('filter-yaroslav').checked;
+            const onlySchool = document.getElementById('filter-only-school').checked;
+
+            let sunday = new Date(currentMonday);
+            sunday.setDate(sunday.getDate() + 6);
+
+            document.getElementById('month-year-display').textContent = `${months[currentMonday.getMonth()]} ${currentMonday.getFullYear()}`;
+            document.getElementById('week-display').textContent = `${currentMonday.getDate()} - ${sunday.getDate()} ${months[sunday.getMonth()]}`;
+
+            for (let i = 0; i < 7; i++) {
+                let loopDate = new Date(currentMonday);
+                loopDate.setDate(loopDate.getDate() + i);
+
+                const dayCol = document.createElement('div');
+                dayCol.className = 'day-col';
+
+                const dayHeader = document.createElement('div');
+                dayHeader.className = 'day-header';
+                dayHeader.innerHTML = `${daysOfWeek[i]} <span class="date">${loopDate.getDate()} ${months[loopDate.getMonth()]}</span>`;
+                dayCol.appendChild(dayHeader);
+
+                let events = [];
+                
+                const processChild = (childKey) => {
+                    if (scheduleData[childKey][i]) {
+                        scheduleData[childKey][i].forEach(ev => {
+                            if (onlySchool && !ev.isSchool) return;
+                            events.push({...ev, child: childKey});
+                        });
+                    }
+                };
+
+                if (showSvyat) processChild('svyatoslav');
+                if (showYar) processChild('yaroslav');
+
+                events.sort((a, b) => a.start.localeCompare(b.start));
+
+                events.forEach((ev, index) => {
+                    ev.hasConflict = false;
+                    const evStart = timeToMins(ev.start);
+                    const evEnd = timeToMins(ev.end);
+
+                    for (let j = 0; j < events.length; j++) {
+                        if (index === j) continue;
+                        const other = events[j];
+                        const otherStart = timeToMins(other.start);
+                        const otherEnd = timeToMins(other.end);
+
+                        if (ev.child === other.child) {
+                            if (evStart < otherEnd && evEnd > otherStart) {
+                                ev.hasConflict = true;
+                            }
+                        }
+                    }
+                });
+
+                events.forEach(ev => {
+                    const el = document.createElement('div');
+                    el.className = `event ${ev.child} ${ev.isSchool ? 'is-school' : ''} ${ev.hasConflict ? 'has-conflict' : ''}`;
+                    const childName = ev.child === 'svyatoslav' ? 'Святослав' : 'Ярослав';
+                    
+                    el.innerHTML = `
+                        <span class="event-time">${ev.start} - ${ev.end}</span>
+                        <span class="event-title">${ev.title}</span>
+                        <div class="event-details">${childName}</div>
+                    `;
+                    dayCol.appendChild(el);
+                });
+
+                grid.appendChild(dayCol);
+            }
+        }
+
+        document.getElementById('filter-svyatoslav').addEventListener('change', renderCalendar);
+        document.getElementById('filter-yaroslav').addEventListener('change', renderCalendar);
+        document.getElementById('filter-only-school').addEventListener('change', renderCalendar);
+
+        document.getElementById('prev-week').addEventListener('click', () => {
+            currentMonday.setDate(currentMonday.getDate() - 7);
+            renderCalendar();
+        });
+
+        document.getElementById('next-week').addEventListener('click', () => {
+            currentMonday.setDate(currentMonday.getDate() + 7);
+            renderCalendar();
+        });
+
+        renderCalendar();
+    </script>
+</body>
+</html>
